@@ -18,14 +18,17 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { formatKeyLabel, GAME_CONFIG } from '../game/config';
+import { formatKeyLabel } from '../game/config';
 import { AbilityArchetype, CharacterDef, HudSnapshot, WeaponId } from '../game/types';
 import { getVariantLabel, WEAPONS } from '../game/weapons';
 import { CharacterPortrait } from './CharacterPortrait';
+import { MinimapHUD } from './MinimapHUD';
 
 interface GameHUDProps {
   hud: HudSnapshot;
   character: CharacterDef;
+  tacticalMapOpen: boolean;
+  onToggleTacticalMap: (open?: boolean) => void;
   onPause: () => void;
   onAbility: () => void;
   onReload: () => void;
@@ -111,6 +114,8 @@ function AbilityIcon({ archetype, className = 'h-4 w-4' }: { archetype: AbilityA
 export const GameHUD: React.FC<GameHUDProps> = ({
   hud,
   character,
+  tacticalMapOpen,
+  onToggleTacticalMap,
   onPause,
   onAbility,
   onReload,
@@ -148,8 +153,6 @@ export const GameHUD: React.FC<GameHUDProps> = ({
       : 0;
   const joyOriginRef = useRef<{ x: number; y: number } | null>(null);
 
-  const mapSize = 152;
-  const scale = mapSize / GAME_CONFIG.WORLD_WIDTH;
   const kb = hud.keybinds;
 
   const slotKeyLabels = [
@@ -400,150 +403,12 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             </button>
           </div>
 
-          {/* 5-Biome Minimap with Pickups */}
-          <div
-            className="relative overflow-hidden rounded-xl border border-white/20 bg-[#1B4332]/95 shadow-lg"
-            style={{ width: mapSize, height: mapSize }}
-          >
-            <svg width={mapSize} height={mapSize} className="absolute inset-0">
-              {/* North Village Plaza, Lake & Twin Islands */}
-              <ellipse cx={2400 * scale} cy={620 * scale} rx={1250 * scale} ry={580 * scale} fill="#84CC16" opacity="0.55" />
-              <ellipse cx={2400 * scale} cy={575 * scale} rx={440 * scale} ry={280 * scale} fill="#FDBA74" opacity="0.72" />
-              <rect x={1540 * scale} y={860 * scale} width={1720 * scale} height={580 * scale} fill="#0284C7" opacity="0.72" />
-              <rect x={1760 * scale} y={1000 * scale} width={490 * scale} height={290 * scale} rx={6} fill="#65A30D" opacity="0.95" />
-              <rect x={2550 * scale} y={1000 * scale} width={490 * scale} height={290 * scale} rx={6} fill="#65A30D" opacity="0.95" />
-              <rect x={2330 * scale} y={830 * scale} width={140 * scale} height={640 * scale} fill="#92400E" opacity="0.9" />
-
-              {/* East Savannah Canyon & Winding River */}
-              <ellipse cx={3940 * scale} cy={2080 * scale} rx={1050 * scale} ry={1080 * scale} fill="#EA580C" opacity="0.55" />
-              <circle cx={3660 * scale} cy={1170 * scale} r={175 * scale} fill="#0284C7" opacity="0.82" />
-              <rect x={3340 * scale} y={1290 * scale} width={165 * scale} height={820 * scale} fill="#0284C7" opacity="0.82" />
-              <rect x={3495 * scale} y={2050 * scale} width={165 * scale} height={1020 * scale} fill="#0284C7" opacity="0.82" />
-
-              {/* Center Grand Museum & Blue Dome */}
-              <rect x={1880 * scale} y={1660 * scale} width={1040 * scale} height={860 * scale} fill="#D6D3D1" opacity="0.85" />
-              <circle cx={2400 * scale} cy={1790 * scale} r={145 * scale} fill="#38BDF8" opacity="0.85" />
-
-              {/* South Arctic Snow & Frozen Lake + Crystal Igloo */}
-              <ellipse cx={2400 * scale} cy={3860 * scale} rx={1850 * scale} ry={880 * scale} fill="#DBEAFE" opacity="0.6" />
-              <circle cx={1760 * scale} cy={3740 * scale} r={460 * scale} fill="#38BDF8" opacity="0.72" />
-              <circle cx={3040 * scale} cy={3740 * scale} r={460 * scale} fill="#38BDF8" opacity="0.72" />
-              <circle cx={2400 * scale} cy={3740 * scale} r={580 * scale} fill="#38BDF8" opacity="0.78" />
-              <circle cx={2400 * scale} cy={3740 * scale} r={155 * scale} fill="#F8FAFC" opacity="0.95" />
-
-              {/* Region Boundary Guides */}
-              <line x1={0} y1={1380 * scale} x2={4800 * scale} y2={1380 * scale} stroke="rgba(255,255,255,0.16)" strokeWidth="0.7" strokeDasharray="3 3" />
-              <line x1={0} y1={2960 * scale} x2={4800 * scale} y2={2960 * scale} stroke="rgba(255,255,255,0.18)" strokeWidth="0.7" strokeDasharray="3 3" />
-              <line x1={1640 * scale} y1={1380 * scale} x2={1640 * scale} y2={2960 * scale} stroke="rgba(255,255,255,0.16)" strokeWidth="0.7" strokeDasharray="3 3" />
-              <line x1={3160 * scale} y1={1380 * scale} x2={3160 * scale} y2={2960 * scale} stroke="rgba(255,255,255,0.16)" strokeWidth="0.7" strokeDasharray="3 3" />
-
-              {/* Biome Landmarks */}
-              {hud.minimapData.landmarks.map((lm, idx) => {
-                const lx = lm.x * scale;
-                const ly = lm.y * scale;
-                const fill =
-                  lm.biome === 'museum'
-                    ? '#FACC15'
-                    : lm.biome === 'arctic'
-                      ? '#E0F2FE'
-                      : lm.biome === 'savannah'
-                        ? '#38BDF8'
-                        : lm.biome === 'village'
-                          ? '#FDBA74'
-                          : '#4ADE80';
-                return (
-                  <rect
-                    key={`lm_${idx}`}
-                    x={lx - 2}
-                    y={ly - 2}
-                    width="4"
-                    height="4"
-                    transform={`rotate(45 ${lx} ${ly})`}
-                    fill={fill}
-                    stroke="#0F172A"
-                    strokeWidth="0.6"
-                  />
-                );
-              })}
-
-              {hud.minimapData.pickups.map((pk, idx) => {
-                const isWeapon = pk.type.startsWith('weapon_');
-                const fill =
-                  pk.quality === 'golden'
-                    ? '#FACC15'
-                    : isWeapon
-                      ? '#FB923C'
-                      : pk.type === 'med_kit'
-                        ? '#EF4444'
-                        : pk.type === 'ammo_box'
-                          ? '#FBBF24'
-                          : pk.type === 'health_box'
-                            ? '#34D399'
-                            : pk.type === 'shield_box'
-                              ? '#38BDF8'
-                              : '#E879F9';
-                return (
-                  <circle
-                    key={`pk_${idx}`}
-                    cx={pk.x * scale}
-                    cy={pk.y * scale}
-                    r={pk.quality === 'golden' ? 2.6 : 1.8}
-                    fill={fill}
-                  />
-                );
-              })}
-
-              {isCombatMode && hud.minimapData.targetZoneR > 0 && (
-                <circle
-                  cx={hud.minimapData.targetZoneX * scale}
-                  cy={hud.minimapData.targetZoneY * scale}
-                  r={hud.minimapData.targetZoneR * scale}
-                  fill="none"
-                  stroke="rgba(255,255,255,0.5)"
-                  strokeWidth="1"
-                  strokeDasharray="3 2"
-                />
-              )}
-              {isCombatMode && (
-                <circle
-                  cx={hud.minimapData.zoneX * scale}
-                  cy={hud.minimapData.zoneY * scale}
-                  r={Math.max(1, hud.minimapData.zoneR * scale)}
-                  fill="none"
-                  stroke="#FB7185"
-                  strokeWidth="1.5"
-                />
-              )}
-              {hud.minimapData.guards.map((pos, i) => (
-                <circle key={`g_${i}`} cx={pos.x * scale} cy={pos.y * scale} r="2" fill="#F59E0B" />
-              ))}
-              {hud.minimapData.teammates.map((pos, i) => (
-                <circle
-                  key={`tm_${i}`}
-                  cx={pos.x * scale}
-                  cy={pos.y * scale}
-                  r="2.9"
-                  fill="#38BDF8"
-                  stroke="#0F172A"
-                  strokeWidth="0.7"
-                />
-              ))}
-              {hud.minimapData.bloodScentTargets.map((pos, i) => (
-                <circle key={`bs_${i}`} cx={pos.x * scale} cy={pos.y * scale} r="3.2" fill="#F43F5E" />
-              ))}
-              {hud.minimapData.visibleEnemies.map((pos, i) => (
-                <circle key={i} cx={pos.x * scale} cy={pos.y * scale} r="2.4" fill="#EF4444" />
-              ))}
-              <circle
-                cx={hud.minimapData.playerX * scale}
-                cy={hud.minimapData.playerY * scale}
-                r="3.8"
-                fill="#FACC15"
-                stroke="#0F172A"
-                strokeWidth="1"
-              />
-            </svg>
-          </div>
+          <MinimapHUD
+            hud={hud}
+            isCombatMode={isCombatMode}
+            tacticalMapOpen={tacticalMapOpen}
+            onToggleTacticalMap={onToggleTacticalMap}
+          />
 
           {/* Camera Zoom & Angle Controls */}
           <div className="pointer-events-auto flex items-center gap-1 rounded-lg border border-white/10 bg-slate-950/85 px-2 py-1 text-[11px] font-semibold text-slate-200 backdrop-blur-sm">
@@ -629,6 +494,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             <span className="font-bold text-amber-400">{formatKeyLabel(kb.ability)}</span> Ability ·{' '}
             <span className="font-bold text-white">{formatKeyLabel(kb.reload)}</span> Reload ·{' '}
             <span className="font-bold text-white">{formatKeyLabel(kb.interact)}</span> Vault ·{' '}
+            <span className="font-bold text-sky-300">M</span> Radar ·{' '}
             <span className="font-bold text-white">ESC</span> Pause
           </div>
         </div>

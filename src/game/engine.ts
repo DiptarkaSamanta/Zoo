@@ -44,6 +44,10 @@ import {
   HudSnapshot,
   KillFeedItem,
   MatchResult,
+  MinimapGuardMarker,
+  MinimapObjectMarker,
+  MinimapPickupMarker,
+  MinimapPlayerMarker,
   Particle,
   Projectile,
   SafeZoneState,
@@ -2001,6 +2005,7 @@ export class WildArenaEngine {
       minimapData: {
         playerX: player.x,
         playerY: player.y,
+        playerAngle: player.angle,
         zoneX: this.safeZone.x,
         zoneY: this.safeZone.y,
         zoneR: this.safeZone.radius,
@@ -2010,10 +2015,80 @@ export class WildArenaEngine {
         visibleEnemies,
         teammates,
         bloodScentTargets,
-        guards: this.map.guardManager.getAliveGuards().map((g) => ({ x: g.x, y: g.y })),
+        players: aliveContenders
+          .filter((f) => f.id !== player.id)
+          .map((f): MinimapPlayerMarker => {
+            const vis = this.map.concealmentManager.canObserverSeeTarget(observer, f);
+            return {
+              id: f.id,
+              name: f.name,
+              species: f.charDef.species,
+              x: f.x,
+              y: f.y,
+              hpPct: Math.max(0, Math.round((f.hp / Math.max(1, f.maxHp)) * 100)),
+              isTeammate: areTeammates(player, f),
+              concealed: !vis.visible,
+              dist: Math.round(Math.hypot(f.x - player.x, f.y - player.y)),
+            };
+          }),
+        guards: this.map.guardManager.getAliveGuards().map(
+          (g): MinimapGuardMarker => ({
+            id: g.id,
+            name: g.name,
+            x: g.x,
+            y: g.y,
+            hpPct: Math.max(0, Math.round((g.hp / Math.max(1, g.maxHp)) * 100)),
+            dist: Math.round(Math.hypot(g.x - player.x, g.y - player.y)),
+          })
+        ),
+        objects: this.map.obstacles
+          .filter(
+            (o) =>
+              o.type === 'chest' ||
+              o.type === 'golden_stump' ||
+              o.type === 'glass_display' ||
+              o.type === 'crate' ||
+              o.type === 'barrel'
+          )
+          .map((o): MinimapObjectMarker => {
+            const ox = o.shape === 'rect' ? o.x + (o.width ?? 0) * 0.5 : o.x;
+            const oy = o.shape === 'rect' ? o.y + (o.height ?? 0) * 0.5 : o.y;
+            const kind =
+              o.type === 'glass_display'
+                ? 'glass_vault'
+                : (o.type as 'chest' | 'golden_stump' | 'crate' | 'barrel');
+            const label =
+              o.type === 'glass_display'
+                ? 'Golden Glass Vault'
+                : o.type === 'golden_stump'
+                  ? 'Golden Stump'
+                  : o.type === 'chest'
+                    ? 'Supply Chest'
+                    : o.type === 'barrel'
+                      ? 'Explosive Barrel'
+                      : 'Wooden Crate';
+            return {
+              id: o.id,
+              kind,
+              label,
+              x: ox,
+              y: oy,
+              dist: Math.round(Math.hypot(ox - player.x, oy - player.y)),
+            };
+          }),
         pickups: this.pickupManager.pickups
           .filter((pk) => pk.active)
-          .map((pk) => ({ x: pk.x, y: pk.y, type: pk.type, quality: pk.quality })),
+          .map(
+            (pk): MinimapPickupMarker => ({
+              id: pk.id,
+              x: pk.x,
+              y: pk.y,
+              type: pk.type,
+              label: PICKUP_DEFS[pk.type].label,
+              quality: pk.quality,
+              dist: Math.round(Math.hypot(pk.x - player.x, pk.y - player.y)),
+            })
+          ),
         landmarks: this.map.landmarks,
       },
     });

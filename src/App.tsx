@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CharacterSelect } from './components/CharacterSelect';
 import { GameHUD } from './components/GameHUD';
 import { MainMenu } from './components/MainMenu';
+import { MapInspectorModal } from './components/MapInspectorModal';
 import {
   EndScreenModal,
   HowToPlayModal,
@@ -29,6 +30,8 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showFirstTutorial, setShowFirstTutorial] = useState(false);
+  const [showMapInspector, setShowMapInspector] = useState(false);
+  const [tacticalMapOpen, setTacticalMapOpen] = useState(false);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
 
@@ -38,6 +41,8 @@ export default function App() {
   screenRef.current = screen;
   const settingsRef = useRef<GameSettings>(settings);
   settingsRef.current = settings;
+  const tacticalMapOpenRef = useRef<boolean>(tacticalMapOpen);
+  tacticalMapOpenRef.current = tacticalMapOpen;
 
   if (!engineRef.current) {
     engineRef.current = new WildArenaEngine(
@@ -75,6 +80,8 @@ export default function App() {
       const engine = engineRef.current;
       if (!engine) return;
       setMatchResult(null);
+      setTacticalMapOpen(false);
+      setShowMapInspector(false);
       setScreen('PLAYING');
       audio.playUiClick();
       audio.startMusic();
@@ -131,6 +138,7 @@ export default function App() {
     audio.startMusic();
     engineRef.current?.stop();
     setMatchResult(null);
+    setTacticalMapOpen(false);
     setScreen('MAIN_MENU');
   }, []);
 
@@ -145,13 +153,27 @@ export default function App() {
       const key = e.key.toLowerCase();
       const kb = settingsRef.current.keybinds;
 
+      const targetTag = (e.target as HTMLElement | null)?.tagName;
+      const isTyping = targetTag === 'INPUT' || targetTag === 'TEXTAREA';
+
       if (key === 'escape') {
+        if (tacticalMapOpenRef.current) {
+          setTacticalMapOpen(false);
+          return;
+        }
         if (screenRef.current === 'PLAYING') handlePause();
         else if (screenRef.current === 'PAUSED') handleResume();
         return;
       }
 
-      if (screenRef.current !== 'PLAYING') return;
+      if (screenRef.current !== 'PLAYING' || isTyping) return;
+
+      if (key === 'm') {
+        setTacticalMapOpen((prev) => !prev);
+        return;
+      }
+
+      if (tacticalMapOpenRef.current) return;
 
       if (key === kb.up || key === 'arrowup') engine.input.up = true;
       if (key === kb.down || key === 'arrowdown') engine.input.down = true;
@@ -236,6 +258,10 @@ export default function App() {
             audio.playUiClick();
             setScreen('CHARACTER_SELECT');
           }}
+          onOpenMapInspector={() => {
+            audio.playUiClick();
+            setShowMapInspector(true);
+          }}
           onOpenSettings={() => {
             audio.playUiClick();
             setShowSettings(true);
@@ -258,6 +284,10 @@ export default function App() {
           onBack={() => {
             audio.playUiClick();
             setScreen('MAIN_MENU');
+          }}
+          onInspectMap={() => {
+            audio.playUiClick();
+            setShowMapInspector(true);
           }}
         />
       )}
@@ -296,6 +326,10 @@ export default function App() {
             <GameHUD
               hud={hud}
               character={selectedCharacter}
+              tacticalMapOpen={tacticalMapOpen}
+              onToggleTacticalMap={(open) =>
+                setTacticalMapOpen((prev) => (open === undefined ? !prev : open))
+              }
               onPause={handlePause}
               onAbility={() => engineRef.current?.triggerPlayerAbility()}
               onReload={() => engineRef.current?.triggerPlayerReload()}
@@ -365,6 +399,19 @@ export default function App() {
           keybinds={settings.keybinds}
           onClose={() => setShowFirstTutorial(false)}
           onConfirmStart={handleConfirmFirstTutorial}
+        />
+      )}
+
+      {showMapInspector && (
+        <MapInspectorModal
+          onClose={() => {
+            audio.playUiClick();
+            setShowMapInspector(false);
+          }}
+          onStartMatch={() => {
+            setShowMapInspector(false);
+            handlePlayClick();
+          }}
         />
       )}
     </div>

@@ -4,6 +4,7 @@ import {
   Check,
   Eye,
   Lock,
+  Map as MapIcon,
   Play,
   Search,
   Shield,
@@ -41,6 +42,7 @@ interface CharacterSelectProps {
   onSelect: (id: CharacterId) => void;
   onPlay: () => void;
   onBack: () => void;
+  onInspectMap?: () => void;
 }
 
 const CATEGORIES: Array<CombatCategory | 'All'> = [
@@ -121,6 +123,7 @@ export const CharacterSelect: React.FC<CharacterSelectProps> = ({
   onSelect,
   onPlay,
   onBack,
+  onInspectMap,
 }) => {
   const [query, setQuery] = useState('');
   const [weaponFilter, setWeaponFilter] = useState<'all' | WeaponId>('all');
@@ -128,6 +131,7 @@ export const CharacterSelect: React.FC<CharacterSelectProps> = ({
   const [progression, setProgression] = useState<ProgressionState>(() => loadProgression());
   const [showInspectorModal, setShowInspectorModal] = useState(false);
   const [inspectPose, setInspectPose] = useState<CharacterPose>('idle');
+  const [inspectSpriteMode, setInspectSpriteMode] = useState(false);
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
 
@@ -183,11 +187,13 @@ export const CharacterSelect: React.FC<CharacterSelectProps> = ({
   const handleSelectCharacter = (char: CharacterDef) => {
     onSelect(char.id);
     setInspectPose('idle');
+    setInspectSpriteMode(false);
     triggerSelectionNotice(`Selected ${char.name} (${char.species})`);
   };
 
   const openInspector = () => {
     setInspectPose('idle');
+    setInspectSpriteMode(false);
     setShowInspectorModal(true);
   };
 
@@ -297,6 +303,17 @@ export const CharacterSelect: React.FC<CharacterSelectProps> = ({
                 </button>
               ))}
             </div>
+
+            {onInspectMap && (
+              <button
+                type="button"
+                onClick={onInspectMap}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <MapIcon className="h-3.5 w-3.5" />
+                Inspect Map
+              </button>
+            )}
 
             <button
               type="button"
@@ -675,24 +692,54 @@ export const CharacterSelect: React.FC<CharacterSelectProps> = ({
             {/* Live Animation Showcase + Core Stats */}
             <div className="grid gap-4 md:grid-cols-12">
               <div className="flex flex-col items-center justify-between rounded-xl border border-white/10 bg-[#0B1F17] p-4 md:col-span-5">
+                <div className="mb-2 flex items-center gap-1 rounded-lg border border-white/10 bg-slate-900 p-0.5 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setInspectSpriteMode(false)}
+                    className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer whitespace-nowrap ${
+                      !inspectSpriteMode
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Portrait Art
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setInspectSpriteMode(true)}
+                    className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer whitespace-nowrap ${
+                      inspectSpriteMode
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Arena Sprite
+                  </button>
+                </div>
+
                 <CharacterPortrait
                   character={selected}
-                  size={120}
+                  size={132}
                   animate={showInspectorModal}
                   pose={inspectPose}
+                  forceCanvasSprite={inspectSpriteMode}
                 />
+
                 <div className="mt-3 w-full">
                   <div className="mb-1.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Animation Preview: <span className="text-amber-300">{inspectPose}</span>
+                    Arena Pose Preview: <span className="text-amber-300">{inspectPose}</span>
                   </div>
                   <div className="grid grid-cols-4 gap-1">
                     {POSE_OPTIONS.map((p) => (
                       <button
                         key={p.id}
                         type="button"
-                        onClick={() => setInspectPose(p.id)}
+                        onClick={() => {
+                          setInspectPose(p.id);
+                          setInspectSpriteMode(true);
+                        }}
                         className={`rounded-md border px-1.5 py-1 text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                          inspectPose === p.id
+                          inspectSpriteMode && inspectPose === p.id
                             ? 'border-amber-400 bg-amber-500 text-slate-950'
                             : 'border-white/10 bg-slate-900/80 text-slate-300 hover:border-white/25 hover:text-white'
                         }`}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { HelpCircle, Play, Settings, Users } from 'lucide-react';
+import { HelpCircle, Map as MapIcon, Play, Settings, Users } from 'lucide-react';
 import { CHARACTERS } from '../game/characters';
 import { GameMode, CharacterDef } from '../game/types';
 import { WEAPONS } from '../game/weapons';
@@ -11,6 +11,7 @@ interface MainMenuProps {
   onChangeGameMode: (mode: GameMode) => void;
   onPlay: () => void;
   onOpenCharacters: () => void;
+  onOpenMapInspector: () => void;
   onOpenSettings: () => void;
   onOpenHowToPlay: () => void;
 }
@@ -21,6 +22,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onChangeGameMode,
   onPlay,
   onOpenCharacters,
+  onOpenMapInspector,
   onOpenSettings,
   onOpenHowToPlay,
 }) => {
@@ -47,6 +49,13 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             className="hover:text-amber-300 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             Fighters ({CHARACTERS.length})
+          </button>
+          <button
+            type="button"
+            onClick={onOpenMapInspector}
+            className="hover:text-emerald-300 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Inspect Map
           </button>
           <button
             type="button"
@@ -159,6 +168,15 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             >
               <Users className="h-4 w-4 text-amber-400" />
               CHARACTER SELECT
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenMapInspector}
+              className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-950/60 px-6 py-4 text-sm font-bold text-emerald-200 transition-colors hover:border-emerald-400/70 hover:bg-emerald-900/70 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <MapIcon className="h-4 w-4 text-emerald-400" />
+              INSPECT MAP
             </button>
 
             <button

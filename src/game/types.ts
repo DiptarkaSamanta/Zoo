@@ -737,6 +737,46 @@ export interface SafeZoneState {
   dps: number;
 }
 
+export interface MinimapPlayerMarker {
+  id: string;
+  name: string;
+  species: string;
+  x: number;
+  y: number;
+  hpPct: number;
+  isTeammate: boolean;
+  concealed: boolean;
+  dist: number;
+}
+
+export interface MinimapGuardMarker {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  hpPct: number;
+  dist: number;
+}
+
+export interface MinimapObjectMarker {
+  id: string;
+  kind: 'chest' | 'golden_stump' | 'glass_vault' | 'crate' | 'barrel';
+  label: string;
+  x: number;
+  y: number;
+  dist: number;
+}
+
+export interface MinimapPickupMarker {
+  id: string;
+  x: number;
+  y: number;
+  type: PickupType;
+  label: string;
+  quality?: string;
+  dist: number;
+}
+
 export interface HudSnapshot {
   gameMode: GameMode;
   hp: number;
@@ -790,6 +830,7 @@ export interface HudSnapshot {
   minimapData: {
     playerX: number;
     playerY: number;
+    playerAngle: number;
     zoneX: number;
     zoneY: number;
     zoneR: number;
@@ -799,8 +840,10 @@ export interface HudSnapshot {
     visibleEnemies: Vec2[];
     teammates: Vec2[];
     bloodScentTargets: Vec2[];
-    guards: Vec2[];
-    pickups: Array<{ x: number; y: number; type: PickupType; quality?: string }>;
+    players: MinimapPlayerMarker[];
+    guards: MinimapGuardMarker[];
+    objects: MinimapObjectMarker[];
+    pickups: MinimapPickupMarker[];
     landmarks: MapLandmark[];
   };
 }
